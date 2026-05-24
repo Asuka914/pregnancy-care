@@ -15,27 +15,7 @@
     }
     h1 { font-size: 20px; color: #f06292; }
 
-    .ip-row {
-      display: flex; align-items: center; gap: 8px;
-      background: #fff; padding: 10px 14px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    }
-    .ip-label { font-size: 13px; color: #90a4ae; white-space: nowrap; }
-    #ipInput {
-      font-size: 16px; font-weight: 700; color: #37474f;
-      border: none; outline: none;
-      width: 160px; text-align: center;
-    }
-    #genBtn {
-      background: #f06292; color: #fff;
-      border: none; border-radius: 8px;
-      padding: 8px 14px; font-size: 13px;
-      cursor: pointer; white-space: nowrap;
-    }
-    #genBtn:active { background: #e91e63; }
-
-    #qr {
+#qr {
       width: 280px; height: 280px;
       border: 8px solid #fff; border-radius: 16px;
       box-shadow: 0 4px 24px rgba(240,98,146,.25);
@@ -52,28 +32,12 @@
       display: none; color: #e57373;
       font-size: 13px; text-align: center;
     }
-    .warn {
-      background: #fff8e1; border-left: 3px solid #ffc107;
-      padding: 8px 14px; border-radius: 0 8px 8px 0;
-      font-size: 12px; color: #795548; max-width: 320px;
-      line-height: 1.6;
-    }
+
   </style>
 </head>
 <body>
   <h1>🤱 妊婦ケアアプリ</h1>
 
-  <div class="warn">
-    PC の LAN IP アドレスを入力して「生成」を押してください。<br>
-    iPhone と同じ Wi-Fi に繋がっている IP が必要です。
-  </div>
-
-  <div class="ip-row">
-    <span class="ip-label">http://</span>
-    <input id="ipInput" type="text" value="192.168.1.152" placeholder="192.168.x.x">
-    <span class="ip-label">:8080</span>
-    <button id="genBtn" onclick="generate()">生成</button>
-  </div>
 
   <img id="qr" alt="QRコード">
   <div id="targetUrl"></div>
@@ -85,18 +49,18 @@
   </div>
 
   <script>
-    function generate() {
-      const ip   = document.getElementById('ipInput').value.trim();
-      const url  = 'http://' + ip + ':8080/';
-      const img  = document.getElementById('qr');
-      const err  = document.getElementById('err');
+    const APP_URL = 'https://asuka914.github.io/pregnancy-care/';
 
-      document.getElementById('targetUrl').textContent = url;
+    function generate() {
+      const img = document.getElementById('qr');
+      const err = document.getElementById('err');
+
+      document.getElementById('targetUrl').textContent = APP_URL;
       err.style.display = 'none';
       img.style.display = 'block';
 
       img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data='
-               + encodeURIComponent(url);
+               + encodeURIComponent(APP_URL);
 
       img.onerror = () => {
         img.style.display = 'none';
@@ -104,7 +68,6 @@
       };
     }
 
-    // 初回自動生成
     generate();
   </script>
 </body>
