@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#5BC8C8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="妊婦ケア">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>妊婦ケアチェッカー</title>
+  <style>
+    :root {
+      --primary: #5BC8C8;
+      --primary-end: #74B9FF;
+      --primary-light: #E0F7FA;
+      --bg: #F0F9FF;
+      --text: #2C3E50;
+      --muted: #78909C;
+      --border: #B2DFDB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+
+    /* ===== セットアップ画面 ===== */
+    #setupScreen {
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 100vh; padding: 32px 24px;
+      background: linear-gradient(160deg, #E0F7FA 0%, #E3F2FD 100%);
+    }
+    .setup-icon  { font-size: 64px; margin-bottom: 16px; }
+    .setup-title { font-size: 24px; font-weight: 800; color: #00838F; margin-bottom: 8px; }
+    .setup-sub   { font-size: 14px; color: #78909C; margin-bottom: 32px; text-align: center; line-height: 1.7; }
+    .setup-card  {
+      background: #fff; border-radius: 20px; padding: 24px;
+      width: 100%; max-width: 320px;
+      box-shadow: 0 8px 32px rgba(91,200,200,.2);
+    }
+    .setup-label { font-size: 13px; color: #78909C; margin-bottom: 8px; display: block; }
+    .setup-input {
+      display: block; width: 100%; min-width: 0;
+      padding: 13px 12px;
+      border: 2px solid var(--border); border-radius: 12px;
+      font-size: 16px; font-weight: 600; color: var(--text);
+      text-align: center; outline: none; transition: border-color .2s;
+      -webkit-appearance: none; appearance: none;
+    }
+    .setup-input:focus { border-color: var(--primary); }
+    .setup-btn {
+      display: block; width: 100%; padding: 14px; margin-top: 16px;
+      background: linear-gradient(135deg, #5BC8C8, #74B9FF);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .setup-btn:active { opacity: .88; }
+
+    /* ===== メイン画面 ===== */
+    #mainScreen { display: none; padding-bottom: 40px; }
+
+    /* ヘッダー */
+    .header {
+      background: linear-gradient(135deg, #5BC8C8 0%, #74B9FF 100%);
+      color: #fff;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 16px;
+      box-shadow: 0 2px 12px rgba(91,200,200,.35);
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .header-title { font-size: 16px; font-weight: 700; }
+    .change-date-btn {
+      font-size: 12px; background: rgba(255,255,255,.22);
+      border: none; color: #fff; padding: 5px 12px;
+      border-radius: 20px; cursor: pointer;
+    }
+    .countdown-row { display: flex; align-items: baseline; gap: 6px; }
+    .countdown-num { font-size: 36px; font-weight: 800; line-height: 1; }
+    .countdown-unit { font-size: 16px; font-weight: 600; }
+    .countdown-label { font-size: 12px; opacity: .8; margin-left: 2px; }
+    .due-date-sub { font-size: 12px; opacity: .7; margin-top: 3px; }
+
+    /* 週ナビ */
+    .week-bar {
+      background: #fff; border-bottom: 1px solid #C8E6E6;
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 2px solid var(--primary); background: #fff; color: var(--primary);
+      font-size: 20px; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: .15s;
+    }
+    .nav-btn:active { background: var(--primary); color: #fff; }
+    .week-center { flex: 1; text-align: center; }
+    .week-num  { font-size: 52px; font-weight: 800; color: var(--primary); line-height: 1; }
+    .week-sub  { font-size: 13px; color: var(--muted); }
+    .tri-badge {
+      display: inline-block; padding: 3px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; margin-top: 5px;
+    }
+    .t1 { background: #E0F7FA; color: #00838F; }
+    .t2 { background: #e8f5e9; color: #2e7d32; }
+    .t3 { background: #e3f2fd; color: #1565c0; }
+    .return-btn {
+      display: none; margin: 6px auto 0;
+      background: var(--primary-light); color: var(--primary);
+      border: none; border-radius: 20px; padding: 5px 14px;
+      font-size: 12px; cursor: pointer;
+    }
+    .return-btn.show { display: block; }
+
+    /* コンテンツ */
+    .content { padding: 12px 14px; }
+    .week-note {
+      background: #fffde7; border-left: 3px solid #fdd835;
+      padding: 10px 14px; border-radius: 0 8px 8px 0;
+      font-size: 13px; color: #6d4c41; line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    /* カテゴリカード */
+    .cat-card {
+      background: #fff; border-radius: 14px; margin-bottom: 10px;
+      box-shadow: 0 2px 12px rgba(91,200,200,.12); overflow: hidden;
+    }
+    .cat-head {
+      display: flex; align-items: center; padding: 13px 16px;
+      cursor: pointer; user-select: none;
+    }
+    .cat-icon { font-size: 18px; margin-right: 10px; }
+    .cat-name { font-size: 15px; font-weight: 600; flex: 1; }
+    .cat-chev { font-size: 11px; color: var(--muted); transition: transform .2s; }
+    .cat-chev.open { transform: rotate(180deg); }
+    .cat-body { display: none; padding-bottom: 6px; }
+    .cat-body.open { display: block; }
+
+    /* ケアアイテム（箇条書き） */
+    .care-item {
+      display: flex; align-items: flex-start;
+      padding: 9px 16px 9px 14px;
+      border-top: 1px solid #F0F9FF;
+    }
+    .care-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--primary); flex-shrink: 0;
+      margin-top: 7px; margin-right: 12px;
+    }
+    .care-txt { font-size: 14px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<!-- ===== セットアップ画面 ===== -->
+<div id="setupScreen">
+  <div class="setup-icon">🤱</div>
+  <div class="setup-title">妊婦ケアチェッカー</div>
+  <div class="setup-sub">出産予定日を入力すると<br>現在の妊娠週数と<br>その週にすべきケアを自動表示します</div>
+  <div class="setup-card">
+    <label class="setup-label" for="dateInput">出産予定日</label>
+    <input type="date" id="dateInput" class="setup-input">
+    <button class="setup-btn" onclick="saveDueDate()">はじめる</button>
+  </div>
+</div>
+
+<!-- ===== メイン画面 ===== -->
+<div id="mainScreen">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="header-title">🤱 妊婦ケアチェッカー</div>
+      <button class="change-date-btn" onclick="changeDueDate()">予定日を変更</button>
+    </div>
+    <div class="countdown-row">
+      <div class="countdown-num" id="cntNum">—</div>
+      <div class="countdown-unit" id="cntUnit">日</div>
+      <div class="countdown-label" id="cntLabel">予定日まで</div>
+    </div>
+    <div class="due-date-sub" id="dueSub"></div>
+  </div>
+
+  <div class="week-bar">
+    <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+    <div class="week-center">
+      <div class="week-num" id="wNum">—</div>
+      <div class="week-sub">週目</div>
+      <div class="tri-badge" id="triBadge"></div>
+      <button class="return-btn" id="returnBtn" onclick="returnToCurrent()"></button>
+    </div>
+    <button class="nav-btn" onclick="changeWeek(+1)">›</button>
+  </div>
+
+  <div class="content">
+    <div class="week-note" id="wNote"></div>
+    <div id="careList"></div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// ケアデータ  [開始週, 終了週, カテゴリ, 内容]
+// ============================================================
+const ITEMS = [
+  // 🥗 栄養・食事
+  [1,  40, "🥗 栄養・食事", "葉酸サプリ（400〜800μg/日）を毎日飲めているか声をかける"],
+  [1,  40, "🥗 栄養・食事", "食事の場でアルコールを勧めない。周囲にも伝えておく"],
+  [1,  40, "🥗 栄養・食事", "こまめに水分が摂れているか気にかける（1.5〜2L/日が目安）"],
+  [1,  40, "🥗 栄養・食事", "避けるべき食品（生魚・生肉・非加熱チーズなど）を一緒に確認する"],
+  [1,  40, "🥗 栄養・食事", "カフェインの多い飲み物を勧めない（1日200mg＝コーヒー約2杯が上限）"],
+  [6,  13, "🥗 栄養・食事", "つわりがある時期。食べやすいものを用意・差し入れしてあげる"],
+  [6,  13, "🥗 栄養・食事", "脱水になりやすい時期。経口補水液やゼリー飲料を差し入れるのも◎"],
+  [14, 40, "🥗 栄養・食事", "鉄分・カルシウムが摂れる食事を一緒に考える。差し入れも喜ばれる"],
+  [14, 40, "🥗 栄養・食事", "便秘になりやすい時期。食物繊維が多い食品をさりげなく勧める"],
+  [28, 40, "🥗 栄養・食事", "むくみ・高血圧が出やすい時期。濃い味・塩辛いものを勧めない"],
+
+  // 🧘 身体ケア
+  [1,  40, "🧘 身体ケア", "近くでタバコを吸わない。同居なら禁煙・換気を徹底する"],
+  [1,  40, "🧘 身体ケア", "無理をしていないか、ちゃんと眠れているか定期的に聞いてみる"],
+  [1,  13, "🧘 身体ケア", "重い荷物は代わりに持つ。激しい動作や立ち仕事を求めない"],
+  [6,  13, "🧘 身体ケア", "においに敏感な時期。香水・強いにおいの食べ物を近くで使わない"],
+  [6,  13, "🧘 身体ケア", "横になれる環境・時間を確保できているか気にかける"],
+  [14, 40, "🧘 身体ケア", "一緒に散歩に誘うなど、軽く体を動かす機会を作ってあげる"],
+  [14, 40, "🧘 身体ケア", "体重のことは責めず温かく見守る。管理は本人と医師に任せる"],
+  [14, 40, "🧘 身体ケア", "長時間の立ち仕事・座りっぱなしにならないよう周囲が配慮する"],
+  [14, 40, "🧘 身体ケア", "足のむくみが出やすい時期。休める時間を作れるようサポートする"],
+  [20, 40, "🧘 身体ケア", "胎動を感じているか話を聞いてあげる。不安なら産院へ促す"],
+  [28, 40, "🧘 身体ケア", "胎動が少ないと感じたらすぐ産院へ連絡するよう事前に伝えておく"],
+  [28, 40, "🧘 身体ケア", "就寝時は左向きが推奨されることをさりげなく教えてあげる"],
+  [33, 40, "🧘 身体ケア", "入院バッグ・必要書類の準備が進んでいるか確認する。手伝いを申し出る"],
+  [37, 40, "🧘 身体ケア", "陣痛・破水時の連絡先と対応手順を本人と一緒に確認しておく"],
+
+  // 🏥 医療・検診
+  [1,  4,  "🏥 医療・検診", "産婦人科の初診予約を入れるよう声をかける。一緒に調べてあげても◎"],
+  [4,  8,  "🏥 医療・検診", "母子手帳の取得時期。手続きの手伝いや付き添いを申し出る"],
+  [5,  9,  "🏥 医療・検診", "初回受診の結果を（話してくれるなら）聞いてあげる"],
+  [10, 13, "🏥 医療・検診", "NIPTについての情報収集をサポートする。決定は本人・家族に委ねる"],
+  [11, 13, "🏥 医療・検診", "NT検査の時期。受診できているか確認し、付き添いを申し出る"],
+  [14, 27, "🏥 医療・検診", "定期健診（4週ごと）の日程を把握し、終わったら体調を聞いてあげる"],
+  [18, 21, "🏥 医療・検診", "中期超音波検査の時期。付き添いを申し出ると喜ばれることも"],
+  [24, 25, "🏥 医療・検診", "妊娠糖尿病スクリーニングの時期。食生活のサポートを意識する"],
+  [28, 35, "🏥 医療・検診", "健診が2週ごとになる時期。送迎や付き添いの申し出を"],
+  [35, 37, "🏥 医療・検診", "GBS検査の時期。何か不安なことがあれば話を聞いてあげる"],
+  [36, 40, "🏥 医療・検診", "健診が毎週になる時期。送迎・付き添いなど具体的なサポートを"],
+  [37, 40, "🏥 医療・検診", "いつ入院になってもいいよう、連絡が来たらすぐ動ける準備をしておく"],
+
+  // 💆 メンタルケア
+  [1,  40, "💆 メンタルケア", "「最近どう？」と定期的に連絡を取る（負担にならない頻度で）"],
+  [6,  13, "💆 メンタルケア", "つわりのつらさに寄り添う。アドバイスより「大変だったね」の共感を"],
+  [14, 27, "💆 メンタルケア", "体調が落ち着く時期。一緒に外出や楽しいことをする機会を作る"],
+  [28, 40, "💆 メンタルケア", "不安や悩みをそっと聞いてあげる。解決より「聞くこと」が大切"],
+  [28, 40, "💆 メンタルケア", "「いつでも連絡していいよ」と伝えておく。遠くても気持ちは届く"],
+  [37, 40, "💆 メンタルケア", "「いつでも動けるよ」と伝えておく。待つことも大切なサポート"],
+
+  // 🤝 周囲にできるサポート
+  [1,  40, "🤝 周囲にできるサポート", "家事・買い物・料理など、できることを率先して引き受ける"],
+  [1,  40, "🤝 周囲にできるサポート", "その場でタバコを吸わない。同居なら禁煙・換気を徹底する"],
+  [1,  13, "🤝 周囲にできるサポート", "香水や強いにおいの食べ物を本人の近くで使わないよう気をつける"],
+  [6,  13, "🤝 周囲にできるサポート", "つわりの時期は特につらい。寄り添い、無理をさせず休ませてあげる"],
+  [14, 40, "🤝 周囲にできるサポート", "健診や検査への付き添いを積極的に申し出る"],
+  [14, 40, "🤝 周囲にできるサポート", "離れて暮らしている場合は、食料品や日用品を定期的に送る"],
+  [28, 40, "🤝 周囲にできるサポート", "出産・育児の知識を一緒に学ぶ。孤立させないことが一番のケア"],
+  [33, 40, "🤝 周囲にできるサポート", "入院中の段取り（他の子どものケア・家事の引き継ぎ等）を確認しておく"],
+  [37, 40, "🤝 周囲にできるサポート", "連絡が来たらすぐ動ける準備をしておく。「待つ」のも立派なサポート"],
+];
+
+const NOTES = {
+  1:  "月経周期の初日。医学的な妊娠週数の起点です。",
+  2:  "排卵前の時期。葉酸を積極的に摂りましょう。",
+  3:  "受精・着床の時期。まだ妊娠に気づかないことがほとんどです。",
+  4:  "月経が遅れ始める頃。市販の妊娠検査薬で陽性が出る時期です。",
+  5:  "赤ちゃんの心臓が動き始めます。産婦人科の受診準備を。",
+  6:  "超音波で心拍が確認できる頃。つわりが始まる人も多いです。",
+  7:  "つわりがつらくなるピーク期。無理させず休息を最優先に。",
+  8:  "多くの人がつわりの最盛期。水分補給だけでも意識して。",
+  9:  "胎芽から「胎児」と呼ばれるようになります。手足が形成されます。",
+  10: "NIPTを希望するなら10〜13週が実施の目安です。",
+  11: "頭・体・手足がはっきりしてきます。NT検査の時期を産院に確認して。",
+  12: "流産のリスクが下がってくる時期。NT検査を受ける頃です。",
+  13: "第1三半期最終週。体調が落ち着いてくる人が増えます。",
+  14: "安定期に入ります。つわりが和らぐ人が多い時期です。",
+  15: "お腹が目立ち始める頃。職場への報告タイミングを検討して。",
+  16: "経産婦は胎動を感じ始める時期。母子手帳の受診券を活用して。",
+  17: "マタニティウェアが必要になる頃。体の変化を楽しんで。",
+  18: "中期超音波検査（胎児スクリーニング）を受ける時期です。",
+  19: "赤ちゃんの動きが活発になります。初産婦も胎動を感じ始めることも。",
+  20: "妊娠折り返し！中期超音波で詳しい発育を確認できます。",
+  21: "初産婦さんも胎動を感じ始める頃です。",
+  22: "胎動が安定してくる時期。毎日の確認習慣をつけましょう。",
+  23: "旅行するなら今頃が比較的安全。産院に相談してから計画を。",
+  24: "妊娠糖尿病スクリーニングの時期です。産院で検査を受けましょう。",
+  25: "バースプランを考え始める頃。産院の資料やクラスを活用して。",
+  26: "子宮底がへそより上になってきます。少し動きにくくなります。",
+  27: "第2三半期最終週。赤ちゃんの体重が急増し始めます。",
+  28: "第3三半期（後期）スタート！出産準備を本格的に始めましょう。",
+  29: "赤ちゃんの体重が週100〜200gペースで増えています。",
+  30: "出産準備品のリストアップと購入を進めましょう。",
+  31: "逆子かどうかの確認が大切な時期。産院に確認を。",
+  32: "里帰り出産の場合、そろそろ移動を検討する時期です。",
+  33: "入院バッグの準備を始めましょう。",
+  34: "GBS検査の準備時期。入院バッグをほぼ完成させましょう。",
+  35: "GBS（B群溶連菌）検査の実施時期です。産院に確認を。",
+  36: "入院バッグを玄関に置き、いつでも出られる準備を。",
+  37: "🎉 正期産！この週以降はいつ生まれてもほぼ安全です。",
+  38: "陣痛・破水の見分け方を今一度確認しておきましょう。",
+  39: "いつでも産院に連絡できる状態で過ごして。",
+  40: "予定日！焦らず、赤ちゃんのペースを信頼して。",
+  41: "予定日を1週過ぎました。産院の指示に従って過ごしましょう。",
+  42: "過期産の管理期間です。産院と密に連絡をとりましょう。",
+};
+
+const CAT_ORDER = [
+  "🥗 栄養・食事",
+  "🧘 身体ケア",
+  "🏥 医療・検診",
+  "💆 メンタルケア",
+  "🤝 周囲にできるサポート",
+];
+
+// ============================================================
+// 状態
+// ============================================================
+let dueDateStr  = localStorage.getItem('dueDate') || '';
+let displayWeek = null;
+
+function getCurrentWeek() {
+  if (!dueDateStr) return 1;
+  const due   = new Date(dueDateStr);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  due.setHours(0, 0, 0, 0);
+  const lmp  = new Date(due.getTime() - 280 * 24 * 60 * 60 * 1000);
+  const days = Math.floor((today - lmp) / (24 * 60 * 60 * 1000));
+  return Math.max(1, Math.min(42, Math.floor(days / 7) + 1));
+}
+
+function getDaysUntilDue() {
+  if (!dueDateStr) return null;
+  const due   = new Date(dueDateStr);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  due.setHours(0, 0, 0, 0);
+  return Math.ceil((due - today) / (24 * 60 * 60 * 1000));
+}
+
+function getTrimester(w) {
+  if (w <= 13) return 1;
+  if (w <= 27) return 2;
+  return 3;
+}
+
+function fmtDate(str) {
+  const d = new Date(str);
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+}
+
+// ============================================================
+// セットアップ
+// ============================================================
+function saveDueDate() {
+  const val = document.getElementById('dateInput').value;
+  if (!val) { alert('出産予定日を入力してください'); return; }
+  dueDateStr = val;
+  localStorage.setItem('dueDate', val);
+  displayWeek = getCurrentWeek();
+  showMain();
+}
+
+function changeDueDate() {
+  if (!confirm('出産予定日を変更しますか？')) return;
+  const prev = dueDateStr;
+  localStorage.removeItem('dueDate');
+  dueDateStr  = '';
+  displayWeek = null;
+  document.getElementById('mainScreen').style.display  = 'none';
+  document.getElementById('setupScreen').style.display = 'flex';
+  if (prev) document.getElementById('dateInput').value = prev;
+}
+
+// ============================================================
+// 描画
+// ============================================================
+function showMain() {
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('mainScreen').style.display  = 'block';
+  render();
+}
+
+function render() {
+  const w        = displayWeek;
+  const currentW = getCurrentWeek();
+  const tri      = getTrimester(w);
+  const days     = getDaysUntilDue();
+
+  // カウントダウン
+  if (days === null) {
+    document.getElementById('cntNum').textContent   = '—';
+    document.getElementById('cntUnit').textContent  = '日';
+    document.getElementById('cntLabel').textContent = '予定日まで';
+    document.getElementById('dueSub').textContent   = '';
+  } else if (days > 0) {
+    document.getElementById('cntNum').textContent   = days;
+    document.getElementById('cntUnit').textContent  = '日';
+    document.getElementById('cntLabel').textContent = '予定日まで';
+    document.getElementById('dueSub').textContent   = `予定日：${fmtDate(dueDateStr)}`;
+  } else if (days === 0) {
+    document.getElementById('cntNum').textContent   = '🎉';
+    document.getElementById('cntUnit').textContent  = '';
+    document.getElementById('cntLabel').textContent = '今日が予定日！';
+    document.getElementById('dueSub').textContent   = fmtDate(dueDateStr);
+  } else {
+    document.getElementById('cntNum').textContent   = Math.abs(days);
+    document.getElementById('cntUnit').textContent  = '日';
+    document.getElementById('cntLabel').textContent = '予定日を過ぎました';
+    document.getElementById('dueSub').textContent   = `予定日：${fmtDate(dueDateStr)}`;
+  }
+
+  // 週数
+  document.getElementById('wNum').textContent = w;
+  const badge = document.getElementById('triBadge');
+  badge.className = 'tri-badge t' + tri;
+  badge.textContent = ['', '第1三半期（初期）', '第2三半期（中期）', '第3三半期（後期）'][tri];
+
+  // 現在の週に戻るボタン
+  const rb = document.getElementById('returnBtn');
+  if (w !== currentW) {
+    rb.classList.add('show');
+    rb.textContent = `現在の週（${currentW}週）に戻る`;
+  } else {
+    rb.classList.remove('show');
+  }
+
+  // 週のメモ
+  document.getElementById('wNote').textContent =
+    NOTES[w] || `妊娠${w}週。赤ちゃんは順調に育っています。`;
+
+  // ケアリスト
+  const items = ITEMS.filter(i => w >= i[0] && w <= i[1]);
+  const bycat = {};
+  CAT_ORDER.forEach(c => { bycat[c] = []; });
+  items.forEach(i => { bycat[i[2]].push(i); });
+
+  const cl = document.getElementById('careList');
+  cl.innerHTML = '';
+
+  CAT_ORDER.forEach(cat => {
+    const catItems = bycat[cat];
+    if (!catItems || catItems.length === 0) return;
+
+    const card = document.createElement('div');
+    card.className = 'cat-card';
+    card.innerHTML = `
+      <div class="cat-head" onclick="toggleCat(this)">
+        <span class="cat-icon">${cat.slice(0, 2)}</span>
+        <span class="cat-name">${cat.slice(2).trim()}</span>
+        <span class="cat-chev open">▼</span>
+      </div>
+      <div class="cat-body open"></div>
+    `;
+    const body = card.querySelector('.cat-body');
+    catItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'care-item';
+      div.innerHTML = `<div class="care-dot"></div><div class="care-txt">${item[3]}</div>`;
+      body.appendChild(div);
+    });
+    cl.appendChild(card);
+  });
+}
+
+function toggleCat(head) {
+  head.querySelector('.cat-chev').classList.toggle('open');
+  head.nextElementSibling.classList.toggle('open');
+}
+
+function changeWeek(delta) {
+  displayWeek = Math.max(1, Math.min(42, displayWeek + delta));
+  render();
+}
+
+function returnToCurrent() {
+  displayWeek = getCurrentWeek();
+  render();
+}
+
+// ============================================================
+// Service Worker
+// ============================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ============================================================
+// 初期化
+// ============================================================
+if (dueDateStr) {
+  displayWeek = getCurrentWeek();
+  showMain();
+} else {
+  // デフォルト日付を今日から40週後に設定
+  const def = new Date();
+  def.setDate(def.getDate() + 280);
+  document.getElementById('dateInput').value = def.toISOString().split('T')[0];
+  document.getElementById('setupScreen').style.display = 'flex';
+}
+</script>
+</body>
+</html>
